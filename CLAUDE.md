@@ -95,3 +95,7 @@
 ## アクセス解析（2026-10-09〜）
 - GoatCounter（`raychil`、VALORANT 版と共用、イベントは `r6s/` 付き）に加えて、VALORANT 版と同じ自前カウンター `count.php`（日ごとの回数だけ・Cookie/IP なし、データは公開領域外 `raychil.jp/r6saim-data/YYYY-MM.json`）。送るのは pv / uv（ブラウザごとに 1 日 1 回、`localStorage['sal-seen']`）/ run/... / finish / ini-import。localhost では送らない。
 - 閲覧は VALORANT 版の統計ページ（`https://raychil.jp/aim/valoaim/stats.php?k=<VALORANT/tools/stats-key.txt の値>`）で両サイトを並べて見る。
+
+## 効果音（2026-12-06〜）
+- `snd/*.mp3`（16 個・約 100 KB）は ElevenLabs Sound Effects API（有料プラン・商用可）でテキストから作ったオリジナル音（Siege 風の室内・リアル寄り。ゲームの音は使っていない）。生成は VALORANT 側の `python tools/sfx/gen_sfx.py --site r6s`（キーは環境変数、ファイルに保存しない）。
+- app.js の `SND`（音ごとの音量）と `AU`（読み込み・再生・コンプレッサー）。発砲・リロード・ADS の出し入れ・リーン・自分の足音（ダッシュ大 / 歩き中 / しゃがみ・スロー小）・BOT の足音（歩幅ごと、距離に比例して小さく 25 m で無音、左右の定位）・命中（体 / 頭）・キル・開始 / 終了。設定に「音量」（既定 50%、ミュート可）。

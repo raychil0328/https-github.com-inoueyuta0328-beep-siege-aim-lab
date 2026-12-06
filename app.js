@@ -69,7 +69,7 @@ const WEAPON = {
 const settings = {
   dpi: 800, fov: 90, sensH: 10, sensV: 10, msmu: 0.02, xfactor: 0.02,
   ads: { '1': 50, '1.5': 50, '2': 50, '2.5': 50, '3': 50, '12': 50 },
-  scope: 2.5, sight: '2.5', reticle: '#ff2b2b', ammomode: 'mag', adsmode: 'hold', crouchmode: 'toggle', leanmode: 'hold', bots: 'auto', map: 'ware', recoil: 1, botsize: 'm', objects: 'large', menuMode: 'combat', difficultyLab: 1, durationLab: 60, invert: false,
+  volume: 0.5, scope: 2.5, sight: '2.5', reticle: '#ff2b2b', ammomode: 'mag', adsmode: 'hold', crouchmode: 'toggle', leanmode: 'hold', bots: 'auto', map: 'ware', recoil: 1, botsize: 'm', objects: 'large', menuMode: 'combat', difficultyLab: 1, durationLab: 60, invert: false,
   difficulty: 1, duration: 60, mode: 'cqb',
 };
 // ids avoid ads1/ads2/ads3: ad-blocker lists (EasyList ###ads1 etc.) hide elements with those ids
@@ -82,7 +82,7 @@ function loadSettings() {
   settings.ads = Object.assign({ '1': 50, '1.5': 50, '2': 50, '2.5': 50, '3': 50, '12': 50 }, settings.ads || {});
   for (const id of SIMPLE_IDS) $(id).value = settings[id];
   for (const k in ADS_IDS) $(ADS_IDS[k]).value = settings.ads[k];
-  $('sight').value = settings.sight || '2.5'; $('reticle').value = settings.reticle || '#ff2b2b'; $('ammomode').value = settings.ammomode || 'mag'; $('adsmode').value = settings.adsmode; $('crouchmode').value = settings.crouchmode || 'toggle'; $('leanmode').value = settings.leanmode || 'hold'; $('walkmode').value = settings.walkmode || 'hold'; $('adsspeed').value = String(settings.adsspeed ?? 0.92); $('slowspeed').value = String(settings.slowspeed ?? 1.55); $('bots').value = String(settings.bots ?? 'auto'); $('map').value = MAPS[settings.map] && settings.map !== 'hall' ? settings.map : 'ware'; $('recoil').value = String(settings.recoil ?? 1); $('botsize').value = settings.botsize || 'm';
+  $('volume').value = String(settings.volume ?? 0.5); $('sight').value = settings.sight || '2.5'; $('reticle').value = settings.reticle || '#ff2b2b'; $('ammomode').value = settings.ammomode || 'mag'; $('adsmode').value = settings.adsmode; $('crouchmode').value = settings.crouchmode || 'toggle'; $('leanmode').value = settings.leanmode || 'hold'; $('walkmode').value = settings.walkmode || 'hold'; $('adsspeed').value = String(settings.adsspeed ?? 0.92); $('slowspeed').value = String(settings.slowspeed ?? 1.55); $('bots').value = String(settings.bots ?? 'auto'); $('map').value = MAPS[settings.map] && settings.map !== 'hall' ? settings.map : 'ware'; $('recoil').value = String(settings.recoil ?? 1); $('botsize').value = settings.botsize || 'm';
   $('invert').checked = settings.invert;
   $('difficulty').value = String(settings.difficulty); $('duration').value = String(settings.duration);
   $('difficulty-lab').value = String(settings.difficultyLab ?? 1); $('duration-lab').value = String(settings.durationLab ?? 60); $('objects').value = settings.objects || 'large';
@@ -95,7 +95,7 @@ function readSettings() {
   settings.msmu = clamp(+$('msmu').value || 0.02, 0.0001, 1);
   settings.xfactor = clamp(+$('xfactor').value || 0.02, 0.0001, 1);
   for (const k in ADS_IDS) settings.ads[k] = clamp(+$(ADS_IDS[k]).value || 50, 1, 100);
-  settings.sight = $('sight').value; settings.scope = SIGHTS[settings.sight].zoom; settings.reticle = $('reticle').value; settings.ammomode = $('ammomode').value; settings.adsmode = $('adsmode').value; settings.crouchmode = $('crouchmode').value; settings.leanmode = $('leanmode').value; settings.walkmode = $('walkmode').value; settings.adsspeed = +$('adsspeed').value || 0.92; settings.slowspeed = +$('slowspeed').value || 1.55; settings.bots = $('bots').value; settings.map = $('map').value; settings.recoil = +$('recoil').value; settings.botsize = $('botsize').value; settings.invert = $('invert').checked;
+  settings.volume = +$('volume').value; AU.setVol(); settings.sight = $('sight').value; settings.scope = SIGHTS[settings.sight].zoom; settings.reticle = $('reticle').value; settings.ammomode = $('ammomode').value; settings.adsmode = $('adsmode').value; settings.crouchmode = $('crouchmode').value; settings.leanmode = $('leanmode').value; settings.walkmode = $('walkmode').value; settings.adsspeed = +$('adsspeed').value || 0.92; settings.slowspeed = +$('slowspeed').value || 1.55; settings.bots = $('bots').value; settings.map = $('map').value; settings.recoil = +$('recoil').value; settings.botsize = $('botsize').value; settings.invert = $('invert').checked;
   settings.difficulty = +$('difficulty').value; settings.duration = +$('duration').value;
   settings.difficultyLab = +$('difficulty-lab').value; settings.durationLab = +$('duration-lab').value; settings.objects = $('objects').value;
   try { localStorage.setItem('sal-settings', JSON.stringify(settings)); } catch (e) {}
@@ -732,6 +732,10 @@ class Bot {
       if (Math.hypot(ax - this.x, az - this.z) > Math.hypot(bx - this.x, bz - this.z)) { nx = ax; nz = az; } else { nx = bx; nz = bz; }
       this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.5) { this.stuck = 0; return true; }
     } else this.stuck = 0;
+    // footsteps: one per stride, louder when sprinting, quieter when crouched; quieter in proportion to distance (silent at 25 m)
+    this.stride = (this.stride || 0) + Math.hypot(nx - this.x, nz - this.z);
+    const len = speed >= BOT.sprint ? 1.6 : speed <= BOT.crouch ? 0.9 : 1.25;
+    if (this.stride >= len) { this.stride = 0; const d = Math.hypot(this.x - game.px, this.z - game.pz); AU.step(distVol(d, 25) * (speed >= BOT.sprint ? 1 : speed <= BOT.crouch ? 0.35 : 0.7), panOf(this.x, this.z)); }
     this.x = nx; this.z = nz; return false;
   }
   hitTest(o, d) { // returns {t, part} or null
@@ -853,6 +857,7 @@ window.addEventListener('keyup', (e) => releaseCode(e.code));
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; game.firing = false; });
 
 async function requestLock() {
+  AU.init();
   try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
   try { const p = canvas.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) await p.catch(() => canvas.requestPointerLock()); }
   catch (e) { try { canvas.requestPointerLock(); } catch (_) {} }
@@ -883,15 +888,49 @@ function updatePlayer(dt) {
     const cy = Math.cos(game.yaw), sy = Math.sin(game.yaw);
     const mx = (sy * fx + cy * sx) * speed * dt, mz = (-cy * fx + sy * sx) * speed * dt;
     const [nx, nz] = collide(game.px + mx, game.pz + mz, MOVE.radius); game.px = nx; game.pz = nz;
-  }
+    // own footsteps: sprinting loudest, crouching / slow walk quiet (Siege: walking is audible too)
+    game.stepT = (game.stepT || 0) - dt;
+    if (game.stepT <= 0) { game.stepT = game.sprint ? 0.3 : game.crouch > 0.5 ? 0.6 : 0.42; AU.step(game.sprint ? 0.55 : game.crouch > 0.5 || game.walkSlow ? 0.16 : 0.38); }
+  } else game.stepT = 0.1;
+  if (game.ads !== game.adsWas) { AU.play(game.ads ? 'ads_in' : 'ads_out'); game.adsWas = game.ads; }
+  const leanDir = Math.sign(game.leanTarget); if (leanDir !== (game.leanWas || 0)) { if (leanDir) AU.play('lean'); game.leanWas = leanDir; }
 }
 function eyePos() { // lean shifts the camera sideways (R6S lean ≈ 0.4m) along the un-rolled right vector
   const cy = Math.cos(game.yaw), sy = Math.sin(game.yaw); const off = -game.lean * MOVE.leanOffset;
   return [game.px + cy * off, game.eyeY - Math.abs(game.lean) * 0.12, game.pz + sy * off];
 }
 
+// ---------------------------------------------------------------- audio
+// Original clips made with the ElevenLabs Sound Effects API from text prompts (VALORANT repo: tools/sfx/gen_sfx.py --site r6s),
+// ~100 KB in snd/. They load after the first click; nothing plays before that.
+const SND = {   // name: base volume (every file peaks at -1 dBFS; kept modest, a compressor tames stacked shots)
+  step_1: 0.3, step_2: 0.3, step_3: 0.3, step_4: 0.3, ar: 0.36, dry: 0.3, reload: 0.26, ads_in: 0.2, ads_out: 0.16, lean: 0.14,
+  hit_body: 0.24, hit_head: 0.34, kill: 0.3, kill_head: 0.36, start: 0.24, end: 0.26,
+};
+const AU = {
+  ctx: null, master: null, buf: {},
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    const c = this.ctx; this.master = c.createGain(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 6;
+    comp.attack.value = 0.003; comp.release.value = 0.15; this.master.connect(comp); comp.connect(c.destination); this.setVol();
+    for (const name of Object.keys(SND)) fetch(`snd/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => c.decodeAudioData(a)).then(b => { this.buf[name] = b; }).catch(() => {});
+  },
+  setVol() { if (this.master) this.master.gain.value = (settings.volume ?? 0.5) * 0.9; },
+  play(name, vol = 1, pan = 0, rate = 1) {
+    const b = this.buf[name]; if (!b || !this.ctx || vol <= 0.01) return false; const c = this.ctx;
+    const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; const g = c.createGain(); g.gain.value = (SND[name] ?? 0.5) * vol;
+    s.connect(g); let node = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p); node = p; }
+    node.connect(this.master); s.start(); return true;
+  },
+  step(vol, pan = 0) { this.play('step_' + (1 + Math.floor(Math.random() * 4)), vol, pan, 0.96 + Math.random() * 0.08); },
+};
+// enemy sounds get quieter in proportion to distance and are silent at `range` metres (approx, Ubisoft publishes no ranges)
+function distVol(d, range) { return clamp(1 - d / range, 0, 1); }
+function panOf(x, z) { return Math.sin(Math.atan2(x - game.px, -(z - game.pz)) - game.yaw); }
+
 // ---------------------------------------------------------------- weapon
-function startReload() { if (settings.ammomode === 'infinite' || game.reloading > 0 || game.ammo === WEAPON.mag) return; game.reloading = WEAPON.reload; }
+function startReload() { if (settings.ammomode === 'infinite' || game.reloading > 0 || game.ammo === WEAPON.mag) return; game.reloading = WEAPON.reload; AU.play('reload'); }
 function spreadDeg() {
   let s = game.ads ? WEAPON.adsSpread : WEAPON.hipSpread;
   if (game.moving) s += (game.ads ? WEAPON.adsMoveSpread : WEAPON.hipMoveSpread) * (game.sprint ? 2 : 1);
@@ -899,7 +938,7 @@ function spreadDeg() {
   return s;
 }
 function fireShot(eye, view) {
-  if (settings.ammomode !== 'infinite') game.ammo--; game.shots++; game.fireCd += 60 / WEAPON.rpm; game.muzzle = 0.05; game.recoilVis = 1;
+  if (settings.ammomode !== 'infinite') game.ammo--; game.shots++; game.fireCd += 60 / WEAPON.rpm; game.muzzle = 0.05; game.recoilVis = 1; AU.play('ar', 1, 0, 0.97 + Math.random() * 0.06);
   const sp = spreadDeg() * DEG; const ang = Math.random() * Math.PI * 2, mag = Math.sqrt(Math.random()) * sp;
   const d = [0, 1, 2].map(i => view.f[i] + view.r[i] * Math.cos(ang) * mag + view.u[i] * Math.sin(ang) * mag);
   const dl = Math.hypot(...d); d[0] /= dl; d[1] /= dl; d[2] /= dl;
@@ -908,8 +947,9 @@ function fireShot(eye, view) {
   for (const b of game.bots) { if (!b.alive) continue; const h = b.hitTest(eye, d); if (h && h.t < tProp && (!best || h.t < best.t)) best = { ...h, bot: b }; }
   if (best) {
     const dmg = best.part === 'head' ? WEAPON.dmgHead : WEAPON.dmgBody; best.bot.hp -= dmg; best.bot.flash = 0.12; game.hits++; game.damage += dmg; game.hitMarker = 0.12; game.hitHead = best.part === 'head';
+    if (best.bot.hp > 0) AU.play(best.part === 'head' ? 'hit_head' : 'hit_body');
     game.score += 10;
-    if (best.bot.hp <= 0) { best.bot.alive = false; best.bot.dead = 0; game.kills++; noteRecent(best.bot.x, best.bot.z); game.killT = 1.0; game.killHead = best.part === 'head'; if (best.part === 'head') { game.headshots++; game.score += 150; } else game.score += 100; }
+    if (best.bot.hp <= 0) { AU.play(best.part === 'head' ? 'kill_head' : 'kill'); best.bot.alive = false; best.bot.dead = 0; game.kills++; noteRecent(best.bot.x, best.bot.z); game.killT = 1.0; game.killHead = best.part === 'head'; if (best.part === 'head') { game.headshots++; game.score += 150; } else game.score += 100; }
     game.impacts.push({ p: [eye[0] + d[0] * best.t, eye[1] + d[1] * best.t, eye[2] + d[2] * best.t], t: 0.08, c: best.part === 'head' ? [1, 0.2, 0.2] : COLORS.spark });
   } else {
     const t = Math.min(tProp, WEAPON.range); game.impacts.push({ p: [eye[0] + d[0] * t, eye[1] + d[1] * t, eye[2] + d[2] * t], t: 0.06, c: [0.8, 0.8, 0.8] });
@@ -989,7 +1029,7 @@ function startRun() {
   buildMap(game.combat ? settings.map : 'hall'); game.targets = []; game.bots = [];
   game.px = MAP.spawn.x; game.pz = MAP.spawn.z; game.yaw = MAP.spawn.yaw;
   if (game.combat) spawnBots(); else spawnTargets();
-  game.running = true; track(`r6s/run/${game.combat ? 'combat/' + settings.map : game.mode.id}`);
+  game.running = true; track(`r6s/run/${game.combat ? 'combat/' + settings.map : game.mode.id}`); game.adsWas = false; game.leanWas = 0; AU.init(); AU.play('start');
   $('menu').classList.add('hidden'); $('results').classList.add('hidden'); $('hud').classList.remove('hidden');
   $('h-mode').textContent = game.combat ? `${MAP.name} · ${t('hud.pattern')} #${game.pattern + 1}/${PATTERN_COUNT}` : game.mode.name;
   const s = sensState();
@@ -998,7 +1038,7 @@ function startRun() {
   updateScopeUI();
 }
 function pauseToMenu() { game.running = false; game.firing = false; $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); if (game.t > 0.5) showResults(false); }
-function finishRun() { track('r6s/finish'); game.running = false; game.firing = false; if (document.pointerLockElement) document.exitPointerLock(); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); showResults(true); }
+function finishRun() { track('r6s/finish'); AU.play('end'); game.running = false; game.firing = false; if (document.pointerLockElement) document.exitPointerLock(); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); showResults(true); }
 function showResults(complete) {
   const played = game.dur - game.timeLeft; const score = Math.round(game.score);
   let rows = []; let acc = null;
@@ -1248,7 +1288,7 @@ function frame(now) {
 // ---------------------------------------------------------------- boot
 loadSettings(); applyLang(settings.lang || ((navigator.language || '').startsWith('ja') ? 'ja' : 'en')); settings.scope = (SIGHTS[settings.sight] || SIGHTS['2.5']).zoom; selectedMode = MODES.some(m => m.id === settings.mode) ? settings.mode : 'combat';
 buildMap('hall'); buildModeList(); updateSensInfo(); showBest();
-for (const id of [...SIMPLE_IDS, 'sight', 'reticle', 'ammomode', 'adsmode', 'crouchmode', 'leanmode', 'walkmode', 'adsspeed', 'slowspeed', 'bots', 'map', 'recoil', 'botsize', 'objects', 'invert', ...Object.values(ADS_IDS)]) $(id).addEventListener('input', readSettings);
+for (const id of [...SIMPLE_IDS, 'volume', 'sight', 'reticle', 'ammomode', 'adsmode', 'crouchmode', 'leanmode', 'walkmode', 'adsspeed', 'slowspeed', 'bots', 'map', 'recoil', 'botsize', 'objects', 'invert', ...Object.values(ADS_IDS)]) $(id).addEventListener('input', readSettings);
 for (const id of ['difficulty', 'duration', 'difficulty-lab', 'duration-lab', 'objects']) $(id).addEventListener('change', () => { readSettings(); showBest(); });
 // ---- key binding UI (controls tab) + key hints on both panes and the HUD
 const KEYBIND = { waiting: null };
