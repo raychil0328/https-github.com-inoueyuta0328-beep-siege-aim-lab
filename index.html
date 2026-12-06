@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&family=Saira+Stencil+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206a">
+<link rel="stylesheet" href="style.css?v=20261206b">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -67,6 +67,18 @@
   </header>
   <div id="envwarn" class="envwarn hidden" role="note"><span id="envwarn-t"></span><button type="button" id="envwarn-x" aria-label="close">×</button></div>
 
+  <section class="vstart" id="vstart" aria-labelledby="vstart-t">
+    <img src="img/mode-kinetic.webp" alt="" width="88" height="88" decoding="async">
+    <div class="vstart-b">
+      <span class="vstart-k" data-i18n="vs.k"></span>
+      <h2 id="vstart-t" data-i18n="vs.t"></h2>
+      <p data-i18n="vs.d"></p>
+    </div>
+    <div class="vstart-go">
+      <button type="button" class="vstart-main" data-kin="kinLight"><b data-i18n="vs.light"></b><small data-i18n="vs.light.s"></small></button>
+      <span class="vstart-more"><button type="button" data-kin="kinStd" data-i18n="vs.std"></button><button type="button" data-kin="kinLong" data-i18n="vs.long"></button></span>
+    </div>
+  </section>
   <nav class="modeswitch">
     <button id="ms-combat" class="ms on" data-mm="combat">
       <img src="img/mode-combat.webp" alt="" width="72" height="72" decoding="async">
@@ -297,8 +309,8 @@
   </footer>
 </div>
 
-<script src="config.js?v=20261206a"></script>
-<script src="i18n.js?v=20261206a"></script>
-<script src="app.js?v=20261206a"></script>
+<script src="config.js?v=20261206b"></script>
+<script src="i18n.js?v=20261206b"></script>
+<script src="app.js?v=20261206b"></script>
 </body>
 </html>

@@ -1389,6 +1389,12 @@ setMenuMode(settings.menuMode === 'lab' ? 'lab' : (MODES.find(x => x.id === sele
 $('start').addEventListener('click', async () => { startRun(); await requestLock(); });
 $('again').addEventListener('click', async () => { startRun(); await requestLock(); });
 $('start-lab').addEventListener('click', async () => { startRun(); await requestLock(); });
+// top banner: dynamic-vision training in one click (Kinetic Bot with the chosen course)
+document.querySelectorAll('[data-kin]').forEach(b => b.addEventListener('click', async () => {
+  setMenuMode('lab'); selectedMode = 'kinetic'; settings.mode = 'kinetic'; buildModeList();
+  for (const [id, v] of Object.entries(COURSES[b.dataset.kin])) $(id).value = String(v); readSettings(); showBest(); markCourses();
+  startRun(); await requestLock();
+}));
 $('close-results').addEventListener('click', () => { $('results').classList.add('hidden'); });
 // ---- first-visit guide (4 short steps, reopen from the header)
 const GUIDE = { i: 0, n: document.querySelectorAll('#guide .g-step').length };

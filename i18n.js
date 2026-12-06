@@ -67,7 +67,7 @@ cm/360  = 2.54 × 360 / (yaw × DPI)`,
     'mode.air.desc': '上下左右＋前後に飛び回るターゲットを追い続ける。',
     'mode.vision.tag': '動体視力', 'mode.vision.desc': '5体が高速に動き回り、光る1体が切り替わる。光っている1体だけを追え。',
     'mode.flicktrack.desc': 'ターゲットがワープ→即ストレイフ。フリックから追従への切り替え。',
-    'mode.kinetic.tag': '動体視力 · BOT', 'mode.kinetic.desc': '予測しにくく動く人型 BOT を目と照準で追い続ける。長い横移動・細かい切り返し・ダッシュ・急停止・リーン連打・しゃがみ連打・前後移動が次々に切り替わる。', 'kin.lbl': 'コース', 'kin.light': 'ライト 30秒・ゆっくり', 'kin.std': 'スタンダード 60秒', 'kin.long': 'ロング 120秒・速い', 'kin.note': '目で追うのがつらいと感じる人は、まずライトから。慣れたら長く・速くしていきましょう。', 'mode.microdot.desc': '小さなヘッド大のターゲットが細かく揺れる。ADS での微調整。',
+    'mode.kinetic.tag': '動体視力 · BOT', 'mode.kinetic.desc': '予測しにくく動く人型 BOT を目と照準で追い続ける。長い横移動・細かい切り返し・ダッシュ・急停止・リーン連打・しゃがみ連打・前後移動が次々に切り替わる。', 'vs.k': 'まずはこれから', 'vs.t': '動体視力トレーニング', 'vs.d': '「敵が速くて目で追えない」と感じたら。予測しにくく動く BOT を、目と照準で追い続けるだけ。撃たなくて OK。エイムの前に、まず目で追えるように。', 'vs.light': 'ライトで始める', 'vs.light.s': '30 秒・ゆっくり', 'vs.std': '60 秒', 'vs.long': '120 秒・速い', 'kin.lbl': 'コース', 'kin.light': 'ライト 30秒・ゆっくり', 'kin.std': 'スタンダード 60秒', 'kin.long': 'ロング 120秒・速い', 'kin.note': '目で追うのがつらいと感じる人は、まずライトから。慣れたら長く・速くしていきましょう。', 'mode.microdot.desc': '小さなヘッド大のターゲットが細かく揺れる。ADS での微調整。',
   },
   en: {
     'title': 'Browser Aim Trainer (R6S) — unofficial R6S aim trainer', 'brand': 'Browser Aim Trainer', 'brand.game': ' (R6S)', 'games.lbl': 'Games',
@@ -136,7 +136,7 @@ cm/360  = 2.54 × 360 / (yaw × DPI)`,
     'mode.air.desc': 'Keep tracking a target that flies up, down, sideways and in depth.',
     'mode.vision.tag': 'DYNAMIC VISION', 'mode.vision.desc': 'Five targets move fast; the glowing one keeps changing. Track only the glowing one.',
     'mode.flicktrack.desc': 'Target warps, then strafes immediately. Switch from flick to tracking.',
-    'mode.kinetic.tag': 'DYNAMIC VISION · BOT', 'mode.kinetic.desc': 'Keep your eyes and crosshair on a person-shaped bot that never settles: long strafes, rapid ADAD, sprint bursts, sudden stops, lean spam, crouch spam and moves in depth, one after another.', 'kin.lbl': 'Course', 'kin.light': 'Light 30 s · slow', 'kin.std': 'Standard 60 s', 'kin.long': 'Long 120 s · fast', 'kin.note': 'If following enemies with your eyes feels hard, start with Light, then go longer and faster.', 'mode.microdot.desc': 'A small head-sized target jitters. Fine adjustment in ADS.',
+    'mode.kinetic.tag': 'DYNAMIC VISION · BOT', 'mode.kinetic.desc': 'Keep your eyes and crosshair on a person-shaped bot that never settles: long strafes, rapid ADAD, sprint bursts, sudden stops, lean spam, crouch spam and moves in depth, one after another.', 'vs.k': 'Start here', 'vs.t': 'Dynamic vision training', 'vs.d': 'If enemies feel too fast to follow, start here: just keep your eyes and crosshair on a bot that moves unpredictably. No shooting needed — learn to see them before you aim.', 'vs.light': 'Start with Light', 'vs.light.s': '30 s · slow', 'vs.std': '60 s', 'vs.long': '120 s · fast', 'kin.lbl': 'Course', 'kin.light': 'Light 30 s · slow', 'kin.std': 'Standard 60 s', 'kin.long': 'Long 120 s · fast', 'kin.note': 'If following enemies with your eyes feels hard, start with Light, then go longer and faster.', 'mode.microdot.desc': 'A small head-sized target jitters. Fine adjustment in ADS.',
   },
 };
 let LANG = 'ja';

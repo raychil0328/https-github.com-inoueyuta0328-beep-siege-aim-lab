@@ -265,3 +265,17 @@ footer .envinfo ol,footer .envinfo ul{margin:8px 0 0;padding:12px 16px 12px 30px
 .courses button:hover,.courses button.on{border-color:var(--orange);color:var(--orange)}
 .courses button.on{background:rgba(232,89,12,.1)}
 .courses small{flex-basis:100%;font-size:12px;color:var(--chalk-dim)}
+
+/* top banner: dynamic vision training ("start here") */
+.vstart{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;max-width:1180px;margin:0 auto 16px;padding:14px 18px;background:var(--paper);color:var(--ink);border-left:5px solid var(--orange);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.vstart img{width:88px;height:88px;border:1px solid var(--rule);display:block}
+.vstart-k{font-weight:700;font-size:12px;letter-spacing:.12em;color:var(--orange)}
+.vstart h2{font-family:var(--disp);font-weight:400;font-size:30px;line-height:1.1;margin:2px 0 4px}
+.vstart p{margin:0;font-size:13px;line-height:1.65;color:var(--ink2);max-width:62ch}
+.vstart-go{display:grid;gap:8px}
+.vstart-main{display:grid;gap:2px;padding:12px 26px;background:var(--orange);color:#fff;border:0;cursor:pointer;text-align:center;font:inherit}
+.vstart-main b{font-size:18px;letter-spacing:.04em}.vstart-main small{font-size:12px;opacity:.92}
+.vstart-main:hover{filter:brightness(1.06)}.vstart-main:focus-visible,.vstart-more button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.vstart-more{display:flex;gap:6px}.vstart-more button{flex:1;white-space:nowrap;font:inherit;font-weight:700;font-size:12px;padding:6px 8px;background:transparent;border:1px solid var(--rule);color:var(--ink);cursor:pointer}
+.vstart-more button:hover{border-color:var(--orange);color:var(--orange)}
+@media(max-width:760px){.vstart{grid-template-columns:auto minmax(0,1fr)}.vstart img{width:60px;height:60px}.vstart-go{grid-column:1/-1}.vstart h2{font-size:24px}}
