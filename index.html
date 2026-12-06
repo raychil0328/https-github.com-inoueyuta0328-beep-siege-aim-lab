@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&family=Saira+Stencil+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261013a">
+<link rel="stylesheet" href="style.css?v=20261206a">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -138,6 +138,13 @@
       <h2><span data-i18n="drills.h2"></span><small data-i18n="drills.h2s"></small></h2>
       <div id="modes-track" class="modes"></div>
       <h3 data-i18n="drills.settings"></h3>
+      <div class="courses hidden" id="kin-courses">
+        <span data-i18n="kin.lbl"></span>
+        <button type="button" data-course="kinLight" data-i18n="kin.light"></button>
+        <button type="button" data-course="kinStd" data-i18n="kin.std"></button>
+        <button type="button" data-course="kinLong" data-i18n="kin.long"></button>
+        <small data-i18n="kin.note"></small>
+      </div>
       <div class="grid g3">
         <label><span data-i18n="lbl.diff.lab"></span> <select id="difficulty-lab">
           <option value="0.7">Easy</option>
@@ -290,8 +297,8 @@
   </footer>
 </div>
 
-<script src="config.js?v=20261007c"></script>
-<script src="i18n.js?v=20261007c"></script>
-<script src="app.js?v=20261007c"></script>
+<script src="config.js?v=20261206a"></script>
+<script src="i18n.js?v=20261206a"></script>
+<script src="app.js?v=20261206a"></script>
 </body>
 </html>

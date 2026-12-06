@@ -130,9 +130,13 @@ const MODES = [
   { id: 'reactive', group: 'track', name: 'Reactive Strafe', tag: 'TRACKING · PEEK', get desc() { return t('mode.reactive.desc'); } },
   { id: 'air', group: 'track', name: 'Air Tracking', tag: 'TRACKING · 3D', get desc() { return t('mode.air.desc'); } },
   { id: 'vision', group: 'track', name: 'Dynamic Vision', get tag() { return t('mode.vision.tag'); }, get desc() { return t('mode.vision.desc'); } },
+  { id: 'kinetic', group: 'track', name: 'Kinetic Bot', get tag() { return t('mode.kinetic.tag'); }, get desc() { return t('mode.kinetic.desc'); } },
   { id: 'flicktrack', group: 'track', name: 'Flick + Track', tag: 'HYBRID', get desc() { return t('mode.flicktrack.desc'); } },
   { id: 'microdot', group: 'track', name: 'Micro Dot Track', tag: 'PRECISION · ADS', get desc() { return t('mode.microdot.desc'); } },
 ];
+
+// Kinetic Bot courses (drill difficulty + length), defined early: buildModeList() runs before the menu wiring below
+const COURSES = { kinLight: { 'difficulty-lab': 0.7, 'duration-lab': 30 }, kinStd: { 'difficulty-lab': 1, 'duration-lab': 60 }, kinLong: { 'difficulty-lab': 1.35, 'duration-lab': 120 } };
 
 // ---------------------------------------------------------------- WebGL
 const canvas = $('gl');
@@ -594,13 +598,13 @@ const COLORS = {
 // Operator body geometry. Head centre = eye height (1.60 m standing / 1.05 m crouched) so your crosshair at
 // headline is exactly on the enemy head, as in Siege. Offsets are [dx, y] with lean rotating about the body centre.
 const BOT_SIZES = { xxs: 0.45, xs: 0.6, s: 0.75, m: 1.0, l: 1.3 };
-function opGeom(crouch, lean) {
+function opGeom(crouch, lean, jy = 0) {
   const k = BOT_SIZES[settings.botsize] || 1;
   const headY = MOVE.eyeStand + (MOVE.eyeCrouch - MOVE.eyeStand) * crouch;   // fixed regardless of size
   const r = 0.27 * k, headR = 0.15 * k, bottom = 0.2, top = headY - headR - 0.02;
   const hh = Math.max(0.02, (top - bottom) / 2 - r), cy = (top + bottom) / 2;
   const sn = Math.sin(-lean), cs = Math.cos(lean);
-  return { r, headR, hh, cy, a: [-sn * hh, cy - hh * cs], b: [sn * hh, cy + hh * cs], head: [sn * (headY - cy), cy + (headY - cy) * cs] };
+  return { r, headR, hh, cy: cy + jy, a: [-sn * hh, cy - hh * cs + jy], b: [sn * hh, cy + hh * cs + jy], head: [sn * (headY - cy), cy + (headY - cy) * cs + jy] };
 }
 class Target {
   constructor(opts) { Object.assign(this, { x: 0, y: 1.0, z: -6, vx: 0, vy: 0, vz: 0, r: 0.28, hh: 0.55, lean: 0, crouch: 0, active: true, kind: 'op', timer: 0 }, opts); }
@@ -618,8 +622,49 @@ function spawnTargets() {
   else if (m === 'reactive') T.push(new Target({ x: 0, z: -7, vx: 7 * D, timer: 0.4 }));
   else if (m === 'air') T.push(new Target({ x: 0, y: 2.5, z: -10, vx: 5 * D, vy: 3 * D, vz: 3 * D, kind: 'ball', r: 0.33, hh: 0 }));
   else if (m === 'vision') { for (let i = 0; i < 5; i++) T.push(new Target({ x: rand(-8, 8), y: rand(1.2, 4), z: rand(-18, -6), vx: rand(-1, 1) * 7 * D, vy: rand(-1, 1) * 3 * D, vz: rand(-1, 1) * 3 * D, kind: 'ball', r: 0.3, hh: 0, active: i === 0 })); }
+  else if (m === 'kinetic') T.push(new Target({ x: 0, z: -11, gx: 0, gz: 0, timer: 0.6, pat: 'strafe' }));
   else if (m === 'flicktrack') T.push(new Target({ x: 0, z: -9, vx: 6 * D, timer: 2.2 }));
   else if (m === 'microdot') T.push(new Target({ x: 0, y: 1.5, z: -13, kind: 'dot', r: 0.15, hh: 0, vx: 0.8 * D, vy: 0.4 * D }));
+}
+// Kinetic Bot (動体視力): a person-shaped bot that keeps switching movement patterns so you cannot settle into a rhythm:
+// long strafes, rapid ADAD, sprint bursts, stop-and-go, lean spam while strafing (Siege has no jumping, so leaning takes
+// that slot), crouch spam, moving in depth and zig-zags. Fast acceleration; speeds and switch intervals scale with the
+// drill difficulty. Tuned by feel (no game data behind it) – same idea as the VALORANT version.
+const KINETIC = { run: 5.0, walk: 2.2, dash: 7.5, accel: 40,
+  pats: [['strafe', 3], ['adad', 3], ['dash', 2], ['stopgo', 2], ['lean', 2], ['crouch', 1.5], ['depth', 1.5], ['zigzag', 2]] };
+function kineticPick(T, D) {
+  const tot = KINETIC.pats.reduce((a, p) => a + p[1], 0); let r = Math.random() * tot, pat = 'strafe';
+  for (const [p, w] of KINETIC.pats) { if ((r -= w) <= 0) { pat = p; break; } }
+  if (pat === T.pat && Math.random() < 0.6) return kineticPick(T, D);
+  const sgn = () => (Math.random() < 0.5 ? -1 : 1), run = KINETIC.run * D;
+  T.pat = pat; T.sub = 0; T.crouchTarget = 0; T.leanTarget = 0; T.gz = 0;
+  switch (pat) {
+    case 'strafe': T.gx = sgn() * run; T.timer = rand(0.8, 1.8) / Math.sqrt(D); break;
+    case 'adad': T.gx = -Math.sign(T.vx || 1) * run; T.timer = rand(1.2, 2.2); T.sub = rand(0.12, 0.38) / Math.sqrt(D); break;
+    case 'dash': T.gx = sgn() * KINETIC.dash * D; T.timer = rand(0.25, 0.45); break;
+    case 'stopgo': T.gx = 0; T.timer = rand(1.0, 1.8); T.sub = rand(0.15, 0.45) / Math.sqrt(D); break;
+    case 'lean': T.gx = sgn() * KINETIC.walk * D; T.timer = rand(1.0, 1.8); T.sub = rand(0.15, 0.35); break;
+    case 'crouch': T.gx = sgn() * KINETIC.walk * D; T.timer = rand(0.9, 1.6); T.sub = rand(0.12, 0.3); break;
+    case 'depth': T.gx = sgn() * rand(0, 0.6) * run; T.gz = sgn() * rand(0.55, 0.8) * run; T.timer = rand(0.7, 1.3); break;
+    case 'zigzag': T.gx = sgn() * run * 0.8; T.gz = sgn() * run * 0.6; T.timer = rand(1.2, 2.0); T.sub = rand(0.2, 0.45) / Math.sqrt(D); break;
+  }
+}
+function kineticStep(T, dt, D) {
+  T.timer -= dt; T.sub -= dt;
+  if (T.timer <= 0) kineticPick(T, D);
+  else if (T.sub <= 0) switch (T.pat) {
+    case 'adad': T.gx = -Math.sign(T.gx || 1) * KINETIC.run * D * rand(0.85, 1); T.sub = rand(0.12, 0.38) / Math.sqrt(D); break;
+    case 'stopgo': T.gx = Math.abs(T.gx) > 0.1 ? 0 : (Math.random() < 0.5 ? -1 : 1) * KINETIC.run * D; T.sub = Math.abs(T.gx) > 0.1 ? rand(0.25, 0.6) : rand(0.12, 0.35); break;
+    case 'lean': T.leanTarget = T.leanTarget ? 0 : (Math.random() < 0.5 ? -0.4 : 0.4); if (Math.random() < 0.35) T.gx = -T.gx; T.sub = rand(0.15, 0.35); break;
+    case 'crouch': T.crouchTarget = T.crouchTarget ? 0 : 1; if (Math.random() < 0.3) T.gx = -T.gx; T.sub = rand(0.12, 0.3); break;
+    case 'zigzag': if (Math.random() < 0.5) T.gx = -T.gx; else T.gz = -T.gz; T.sub = rand(0.2, 0.45) / Math.sqrt(D); break;
+    default: T.sub = 9;
+  }
+  if ((T.x < B.xmin + 1.2 && T.gx < 0) || (T.x > B.xmax - 1.2 && T.gx > 0)) T.gx = -T.gx;
+  if ((T.z < -19 && T.gz < 0) || (T.z > -6 && T.gz > 0)) T.gz = -T.gz;
+  const a = KINETIC.accel * Math.sqrt(D) * dt;
+  T.vx += clamp(T.gx - T.vx, -a, a); T.vz += clamp(T.gz - T.vz, -a, a);
+  T.crouch += ((T.crouchTarget || 0) - T.crouch) * Math.min(1, dt * 14); T.lean += ((T.leanTarget || 0) - T.lean) * Math.min(1, dt * 16);
 }
 function updateTargets(dt) {
   const m = game.mode.id, D = game.diff, t = game.t;
@@ -644,6 +689,7 @@ function updateTargets(dt) {
         const k = m === 'air' ? 40 : 30; T.vx += rand(-1, 1) * k * D * dt; T.vy += rand(-1, 1) * 20 * D * dt; T.vz += rand(-1, 1) * 15 * D * dt;
         const sp = Math.hypot(T.vx, T.vy, T.vz), mx = (m === 'air' ? 10 : 9) * D; if (sp > mx) { T.vx *= mx / sp; T.vy *= mx / sp; T.vz *= mx / sp; }
         if (m === 'air') { T.timer -= dt; if (T.timer <= 0) { T.vx = -T.vx; T.timer = rand(0.5, 1.5) / D; } } break; }
+      case 'kinetic': kineticStep(T, dt, D); break;
       case 'flicktrack':
         T.timer -= dt;
         if (T.timer <= 0) { T.x = rand(-9, 9); T.y = rand(1.0, 3.0); T.z = rand(-20, -5); T.vx = (Math.random() < 0.5 ? -1 : 1) * rand(4, 8) * D; T.timer = rand(1.6, 2.6) / Math.sqrt(D); T.flash = 0.25; }
@@ -971,6 +1017,7 @@ function updateWeapon(dt, eye, view) {
 // ---------------------------------------------------------------- run control
 let selectedMode = 'cqb';
 function buildModeList() {
+  $('kin-courses').classList.toggle('hidden', selectedMode !== 'kinetic'); markCourses();
   for (const g of ['track']) {
     const box = $('modes-' + g); box.innerHTML = '';
     for (const m of MODES.filter(x => x.group === g)) {
@@ -1289,6 +1336,10 @@ function frame(now) {
 loadSettings(); applyLang(settings.lang || ((navigator.language || '').startsWith('ja') ? 'ja' : 'en')); settings.scope = (SIGHTS[settings.sight] || SIGHTS['2.5']).zoom; selectedMode = MODES.some(m => m.id === settings.mode) ? settings.mode : 'combat';
 buildMap('hall'); buildModeList(); updateSensInfo(); showBest();
 for (const id of [...SIMPLE_IDS, 'volume', 'sight', 'reticle', 'ammomode', 'adsmode', 'crouchmode', 'leanmode', 'walkmode', 'adsspeed', 'slowspeed', 'bots', 'map', 'recoil', 'botsize', 'objects', 'invert', ...Object.values(ADS_IDS)]) $(id).addEventListener('input', readSettings);
+// Kinetic Bot courses, short and gentle -> long and fast (start with the light one when following enemies with your eyes is hard)
+function markCourses() { document.querySelectorAll('[data-course]').forEach(b => b.classList.toggle('on', Object.entries(COURSES[b.dataset.course]).every(([id, v]) => $(id).value === String(v)))); }
+document.querySelectorAll('[data-course]').forEach(b => b.addEventListener('click', () => { for (const [id, v] of Object.entries(COURSES[b.dataset.course])) $(id).value = String(v); readSettings(); showBest(); markCourses(); }));
+for (const id of ['difficulty-lab', 'duration-lab']) $(id).addEventListener('change', markCourses);
 for (const id of ['difficulty', 'duration', 'difficulty-lab', 'duration-lab', 'objects']) $(id).addEventListener('change', () => { readSettings(); showBest(); });
 // ---- key binding UI (controls tab) + key hints on both panes and the HUD
 const KEYBIND = { waiting: null };
